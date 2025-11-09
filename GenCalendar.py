@@ -1,6 +1,10 @@
+ #!/usr/bin/python
+ # -*- coding: utf-8 -*-
+
 import calendar
 import locale
-from weasyprint import HTML
+import datetime
+#from weasyprint import HTML
 
 HTML_TEMPLATE= "cal_template.html"
 HTML_DESTINATION = "calendar_2026_v1.html"
@@ -37,7 +41,11 @@ INITIAL_SHIFT_INDEX = 2  # 0=Manhã, 1=FDS, 2=Noite
 YEAR = 2026
 
 # Set Portuguese locale
-locale.setlocale(locale.LC_TIME, 'pt_PT.UTF-8')
+try:
+   locale.setlocale(locale.LC_TIME, 'pt_PT')
+except locale.Error:
+    locale.setlocale(locale.LC_TIME, 'pt_PT.UTF-8')  # Linux/macOS
+    
 
 def generate_basic_structure():
 
@@ -51,21 +59,21 @@ def generate_basic_structure():
 def generate_calendar(html_payload):
     
     # Read in the file
-    with open(HTML_DESTINATION, 'r') as file:
+    with open(HTML_DESTINATION, 'r',encoding="utf-8") as file:
         filedata = file.read()
 
     # Replace the target string
     filedata = filedata.replace('<&nbsp;Var1>', html_payload)
 
     # Write the file out again
-    with open(HTML_DESTINATION, 'w') as file:
+    with open(HTML_DESTINATION, 'w', encoding="utf-8") as file:
         file.write(filedata)
 
 
 def generate_turno_legend(turnos):
    
     s = '<table class="turnos">\n'
-    s += '<tr><th>Turno</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th></tr>\n'
+    s += f'<tr><th>Turno</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th></tr>\n'
 
     for turno in turnos:
         s += f'<tr><td><b>{turno["name"]}</b></td>'
@@ -78,13 +86,13 @@ def generate_turno_legend(turnos):
     s += '</table>\n'
         
     # Read in the file
-    with open(HTML_DESTINATION, 'r') as file:
+    with open(HTML_DESTINATION, 'r',encoding="utf-8") as file:
         filedata = file.read()
     # Replace the target string
     filedata = filedata.replace('<&nbsp;Var2>', s)
 
     #Write the file out again
-    with open(HTML_DESTINATION, 'w') as file:
+    with open(HTML_DESTINATION, 'w', encoding="utf-8") as file:
         file.write(filedata)
     
 def generate_holiday_legend(holidays):
@@ -93,14 +101,16 @@ def generate_holiday_legend(holidays):
         s += f'  <li>{info["display"]} - {info["description"]}</li>\n'
     s += '</ul>\n'
     
+
+    
     # Read in the file
-    with open(HTML_DESTINATION, 'r') as file:
+    with open(HTML_DESTINATION, 'r',encoding="utf-8") as file:
         filedata = file.read()
     # Replace the target string
     filedata = filedata.replace('<&nbsp;Var3>', s)
 
     #Write the file out again
-    with open(HTML_DESTINATION, 'w') as file:
+    with open(HTML_DESTINATION, 'w', encoding="utf-8") as file:
         file.write(filedata)
     
     
@@ -151,8 +161,6 @@ class CustomCalendar(calendar.TextCalendar):
         if weekday == 6:  # Saturday=5, Sunday=6
             classes.append("sunday")
             
-        
-        
         if(day == 0 and weekday == 6):
             return '<td class="noday sunday">&nbsp;</td>'
         elif (day == 0 and weekday == 5):
@@ -171,7 +179,7 @@ class CustomCalendar(calendar.TextCalendar):
         class_attr = f' class="{" ".join(classes)}"' if classes else ""
         
         if (date_str in PT_Holidays):
-            formated_day = f"<td{class_attr}><b style='color:red;'>{PT_Holidays[date_str]["display"]}</b></td>" 
+            formated_day = f'<td{class_attr}><b style="color:red;">{PT_Holidays[date_str]["display"]}</b></td>' 
         else:
             formated_day = f"<td{class_attr}>{day}</td>"
                        
@@ -183,7 +191,9 @@ class CustomCalendar(calendar.TextCalendar):
         self.current_year = theyear
         self.current_month = themonth
 
-        s = f'<table>\n<caption>{calendar.month_name[themonth]}</caption>\n'
+    
+        s = f'<table>\n<caption>{(calendar.month_name[themonth]).capitalize()}</caption>\n'
+
         # Weekday headers
         s += '<tr>' + ''.join(self.formatweekday(d) for d in range(7)) + '</tr>\n'
         # Weeks
@@ -228,7 +238,7 @@ generate_holiday_legend(PT_Holidays)
 
 
 
-HTML(HTML_DESTINATION).write_pdf(PDF_NAME)
+#HTML(HTML_DESTINATION).write_pdf(PDF_NAME)
 
 # # Save to file
 # with open("calendar_2026_v1.html", "w", encoding="utf-8") as f:
